@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tebak Kata Biologi - Master</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #065f46 0%, #064e3b 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .title-font { font-family: 'Fredoka One', cursive; }
+        .card-glass {
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 2.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        .btn-option {
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 2px solid #f1f5f9;
+        }
+        .btn-option:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            border-color: #10b981;
+        }
+        .correct {
+            background-color: #10b981 !important;
+            color: white !important;
+            border-color: #059669 !important;
+        }
+        .wrong {
+            background-color: #ef4444 !important;
+            color: white !important;
+            border-color: #dc2626 !important;
+            animation: shake 0.5s;
+        }
+        .heart-active { color: #ef4444; filter: drop-shadow(0 0 5px rgba(239, 68, 68, 0.5)); }
+        .heart-lost { color: #d1d5db; transform: scale(0.8); opacity: 0.5; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container" class="w-full max-w-xl card-glass p-8 md:p-12 animate__animated animate__fadeIn">
+        <!-- Header: Skor & Nyawa -->
+        <div class="flex justify-between items-center mb-8">
+            <div class="bg-emerald-600 text-white px-5 py-2 rounded-full font-bold shadow-lg">
+                SKOR: <span id="score">0</span>
+            </div>
+            <div id="lives-container" class="flex gap-2 text-2xl">
+                <span class="heart-active transition-all duration-300">❤️</span>
+                <span class="heart-active transition-all duration-300">❤️</span>
+                <span class="heart-active transition-all duration-300">❤️</span>
+            </div>
+            <div class="text-emerald-900 font-black text-lg">
+                <span id="q-number">1</span> / 20
+            </div>
+        </div>
+
+        <!-- Progress -->
+        <div class="w-full bg-emerald-100 h-4 rounded-full mb-10 overflow-hidden border border-emerald-200">
+            <div id="progress-bar" class="bg-emerald-500 h-full transition-all duration-700" style="width: 5%"></div>
+        </div>
+
+        <!-- Question Area -->
+        <div class="text-center mb-10">
+            <h2 class="title-font text-emerald-600 text-xl mb-4 uppercase tracking-widest">Master Biologi</h2>
+            <div id="question-box" class="bg-emerald-50 p-8 rounded-[2rem] border-2 border-dashed border-emerald-200 min-h-[160px] flex items-center justify-center shadow-inner">
+                <p id="question-text" class="text-xl md:text-2xl font-bold text-slate-700 leading-relaxed">
+                    Menyiapkan soal biologi...
+                </p>
+            </div>
+        </div>
+
+        <!-- Options Grid -->
+        <div id="options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Buttons dynamically generated -->
+        </div>
+
+        <p class="text-center mt-8 text-slate-400 text-sm font-medium italic">
+            "Hati-hati, setiap nyawa sangat berharga!"
+        </p>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="result-modal" class="fixed inset-0 bg-slate-900/95 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-[3rem] p-12 max-w-md w-full text-center shadow-2xl animate__animated animate__zoomIn">
+            <div id="result-icon" class="text-8xl mb-6">🌿</div>
+            <h2 id="result-title" class="title-font text-4xl text-emerald-600 mb-2">Selesai!</h2>
+            <p id="result-desc" class="text-slate-500 font-semibold mb-2">Skor Akhir Kamu:</p>
+            <div id="final-score" class="text-7xl font-black text-emerald-500 mb-8">0</div>
+            <p id="motivation-text" class="text-lg text-slate-700 mb-10 leading-relaxed"></p>
+            <button onclick="restartGame()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-5 rounded-2xl shadow-xl transition-all transform hover:scale-105 active:scale-95">
+                Main Lagi 🔄
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            { q: "Apa nama unit terkecil dari makhluk hidup?", a: "Sel", o: ["Jaringan", "Organ", "Sel", "Sistem"] },
+            { q: "Proses pembuatan makanan oleh tumbuhan hijau disebut...", a: "Fotosintesis", o: ["Respirasi", "Fotosintesis", "Transpirasi", "Oksidasi"] },
+            { q: "Zat pewarna hijau pada daun yang menangkap cahaya matahari adalah...", a: "Klorofil", o: ["Klorofil", "Melanin", "Hemoglobin", "Karoten"] },
+            { q: "Hewan yang memakan tumbuhan saja disebut kelompok...", a: "Herbivora", o: ["Karnivora", "Herbivora", "Omnivora", "Insektivora"] },
+            { q: "Bagian sel yang berfungsi sebagai pusat pengendali seluruh kegiatan sel adalah...", a: "Nukleus", o: ["Sitoplasma", "Ribosom", "Nukleus", "Vakuola"] },
+            { q: "Tulang belakang manusia termasuk ke dalam sistem...", a: "Rangka", o: ["Saraf", "Rangka", "Otot", "Pencernaan"] },
+            { q: "Organ tubuh yang berfungsi memompa darah ke seluruh tubuh adalah...", a: "Jantung", o: ["Paru-paru", "Hati", "Jantung", "Ginjal"] },
+            { q: "Tempat terjadinya pertukaran oksigen dan karbon dioksida di paru-paru adalah...", a: "Alveolus", o: ["Bronkus", "Trakea", "Alveolus", "Laring"] },
+            { q: "Hubungan timbal balik antara makhluk hidup dan lingkungannya disebut...", a: "Ekosistem", o: ["Simbiosis", "Populasi", "Ekosistem", "Komunitas"] },
+            { q: "Simbiosis di mana satu pihak untung dan pihak lain rugi disebut...", a: "Parasitisme", o: ["Komensalisme", "Mutualisme", "Parasitisme", "Amensalisme"] },
+            { q: "Bagian darah yang berfungsi mengangkut oksigen adalah sel darah...", a: "Merah", o: ["Putih", "Merah", "Plasma", "Keping"] },
+            { q: "Hewan yang tidak memiliki tulang belakang disebut...", a: "Avertebrata", o: ["Vertebrata", "Avertebrata", "Mamalia", "Reptil"] },
+            { q: "Ciri makhluk hidup yang bertujuan untuk mempertahankan jenisnya adalah...", a: "Berkembang biak", o: ["Bergerak", "Bernapas", "Berkembang biak", "Tumbuh"] },
+            { q: "Tumbuhan yang menyimpan cadangan makanannya di dalam umbi akar adalah...", a: "Singkong", o: ["Padi", "Singkong", "Jagung", "Pisang"] },
+            { q: "Alat pernapasan pada ikan yang hidup di air adalah...", a: "Insang", o: ["Paru-paru", "Insang", "Trakea", "Kulit"] },
+            { q: "Urutan perkembangan kupu-kupu setelah telur adalah...", a: "Ulat", o: ["Kepompong", "Ulat", "Imago", "Nimfa"] },
+            { q: "Zat gizi yang berfungsi sebagai sumber energi utama adalah...", a: "Karbohidrat", o: ["Protein", "Lemak", "Karbohidrat", "Vitamin"] },
+            { q: "Bagian bunga yang berfungsi sebagai alat kelamin jantan adalah...", a: "Benang sari", o: ["Putik", "Benang sari", "Mahkota", "Kelopak"] },
+            { q: "Kaktus melakukan adaptasi dengan mengubah daunnya menjadi duri untuk...", a: "Mengurangi penguapan", o: ["Menyimpan air", "Mengurangi penguapan", "Menarik serangga", "Melindungi diri"] },
+            { q: "Organ pencernaan yang berfungsi menyerap sari-sari makanan adalah...", a: "Usus halus", o: ["Lambung", "Usus besar", "Usus halus", "Kerongkongan"] }
+        ];
+
+        let currentIdx = 0;
+        let score = 0;
+        let lives = 3;
+        let canAnswer = true;
+
+        const qText = document.getElementById('question-text');
+        const qNum = document.getElementById('current-num');
+        const scoreDisp = document.getElementById('score');
+        const progressBar = document.getElementById('progress-bar');
+        const optionsGrid = document.getElementById('options-grid');
+        const resultModal = document.getElementById('result-modal');
+        const finalScoreDisp = document.getElementById('final-score');
+        const motivationText = document.getElementById('motivation-text');
+        const livesContainer = document.getElementById('lives-container');
+
+        function loadQuestion() {
+            canAnswer = true;
+            const q = questions[currentIdx];
+            
+            document.getElementById('q-number').innerText = currentIdx + 1;
+            qText.innerText = q.q;
+            qText.parentElement.className = "bg-emerald-50 p-8 rounded-[2rem] border-2 border-dashed border-emerald-200 min-h-[160px] flex items-center justify-center shadow-inner animate__animated animate__fadeInRight";
+            
+            progressBar.style.width = `${((currentIdx + 1) / questions.length) * 100}%`;
+
+            optionsGrid.innerHTML = '';
+            q.o.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.innerText = opt;
+                btn.className = "btn-option bg-white text-slate-700 font-bold py-5 px-6 rounded-2xl shadow-sm text-lg animate__animated animate__fadeInUp";
+                btn.style.animationDelay = `${i * 0.1}s`;
+                btn.onclick = () => checkAnswer(opt, btn);
+                optionsGrid.appendChild(btn);
+            });
+        }
+
+        function updateLives() {
+            const hearts = livesContainer.querySelectorAll('span');
+            hearts.forEach((heart, index) => {
+                if (index < lives) {
+                    heart.className = "heart-active transition-all duration-300";
+                    heart.innerText = "❤️";
+                } else {
+                    heart.className = "heart-lost transition-all duration-300 animate__animated animate__fadeOut";
+                    heart.innerText = "🖤";
+                }
+            });
+        }
+
+        function checkAnswer(choice, btn) {
+            if (!canAnswer) return;
+            canAnswer = false;
+
+            const correct = questions[currentIdx].a;
+            const allBtns = optionsGrid.querySelectorAll('button');
+
+            if (choice === correct) {
+                score += 10;
+                scoreDisp.innerText = score;
+                btn.classList.add('correct', 'animate__animated', 'animate__pulse');
+                
+                setTimeout(() => {
+                    currentIdx++;
+                    if (currentIdx < questions.length) {
+                        loadQuestion();
+                    } else {
+                        showResults(true);
+                    }
+                }, 1500);
+            } else {
+                lives--;
+                updateLives();
+                btn.classList.add('wrong');
+                allBtns.forEach(b => {
+                    if (b.innerText === correct) b.classList.add('correct');
+                });
+
+                if (lives <= 0) {
+                    setTimeout(() => showResults(false), 1500);
+                } else {
+                    setTimeout(() => {
+                        currentIdx++;
+                        if (currentIdx < questions.length) {
+                            loadQuestion();
+                        } else {
+                            showResults(true);
+                        }
+                    }, 1800);
+                }
+            }
+        }
+
+        function showResults(win) {
+            resultModal.classList.remove('hidden');
+            finalScoreDisp.innerText = score;
+            
+            const resultTitle = document.getElementById('result-title');
+            const resultIcon = document.getElementById('result-icon');
+
+            if (win) {
+                resultTitle.innerText = "Selamat!";
+                resultIcon.innerText = "🏆";
+                motivationText.innerText = score >= 150 ? "Luar biasa! Kamu adalah ahli Biologi sejati!" : "Hebat! Kamu menguasai dasar-dasar Biologi dengan baik.";
+            } else {
+                resultTitle.innerText = "Game Over!";
+                resultIcon.innerText = "😵";
+                motivationText.innerText = "Nyawamu habis! Jangan menyerah, ayo belajar lagi dan coba kalahkan tantangan ini!";
+            }
+        }
+
+        function restartGame() {
+            currentIdx = 0;
+            score = 0;
+            lives = 3;
+            scoreDisp.innerText = "0";
+            updateLives();
+            resultModal.classList.add('hidden');
+            loadQuestion();
+        }
+
+        // Start Game
+        window.onload = loadQuestion;
+    </script>
+</body>
+</html>
